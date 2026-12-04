@@ -101,6 +101,18 @@
   .stage .t { font-size: .85rem; color: var(--sub); }
   .stage .v { font-size: 1.6rem; font-weight: bold; letter-spacing: .12em; word-break: break-all; }
   .stage.hidden .v { filter: blur(10px); user-select: none; }
+  .stage .t { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .stage .reveal { border: none; border-radius: 999px; padding: 8px 16px; font-size: 1rem; font-weight: bold; color: #fff; cursor: pointer; font-family: inherit; }
+  .stage:not(.hidden) .reveal { display: none; }
+  .stage.s1 { border-color: var(--cipher); background: #fff7f1; }
+  .stage.s2 { border-color: var(--plain); }
+  .stage.s2 .reveal { background: var(--plain); }
+  .stage.s2:not(.hidden) { background: #f1f6fd; }
+  .stage.s3 { border-color: var(--key); }
+  .stage.s3 .reveal { background: var(--key); }
+  .stage.s3:not(.hidden) { background: #eef7f1; }
+  .stage .reveal:disabled { background: #c4cad3; cursor: default; }
+  .closebtn { display: block; width: 100%; margin-top: 4px; padding: 10px; border: 1px solid #9aa3ad; border-radius: 8px; background: #fff; color: #555; font-size: .95rem; cursor: pointer; font-family: inherit; }
   footer { text-align: center; font-size: .78rem; color: var(--sub); padding: 8px 12px 24px; }
 </style>
 </head>
@@ -117,13 +129,6 @@
     <div class="tabs" id="tabs">
       <button data-tab="sub">換字法<small>文字を置き換える</small></button>
       <button data-tab="trans">転置法<small>順番を入れ替える</small></button>
-    </div>
-    <div class="row" style="margin-top:10px">
-      <span class="label">やること</span>
-      <div class="seg" id="modeSeg">
-        <button data-mode="enc">暗号化する</button>
-        <button data-mode="dec">復号する</button>
-      </div>
     </div>
   </section>
 
@@ -167,15 +172,11 @@
 <div id="cardView">
   <div class="cardbox">
     <h3>暗号カード</h3>
-    <p class="note" style="margin-top:0">先生の合図に合わせて、①→②→③の順に見せよう。</p>
-    <div class="stage"><div class="t">① 暗号文</div><div class="v c-cipher" id="cvCipher"></div></div>
-    <div class="stage hidden" id="stMethod"><div class="t">② 方式</div><div class="v" id="cvMethod"></div></div>
-    <div class="stage hidden" id="stKey"><div class="t">③ 鍵</div><div class="v c-key" id="cvKey" style="font-size:1.15rem"></div></div>
-    <div class="row">
-      <button class="btn ghost" id="showMethod">②方式を見せる</button>
-      <button class="btn keyc" id="showKey">③鍵を見せる</button>
-      <button class="btn" id="closeCard" style="margin-left:auto">閉じる</button>
-    </div>
+    <p class="note" style="margin-top:0">先生の合図に合わせて、①→②→③の順にボタンを押して見せよう。</p>
+    <div class="stage s1"><div class="t">① 暗号文</div><div class="v c-cipher" id="cvCipher"></div></div>
+    <div class="stage s2 hidden" id="stMethod"><div class="t">② 方式<button class="reveal" id="showMethod">② 方式を見せる</button></div><div class="v" id="cvMethod"></div></div>
+    <div class="stage s3 hidden" id="stKey"><div class="t">③ 鍵<button class="reveal" id="showKey" disabled>③ 鍵を見せる</button></div><div class="v c-key" id="cvKey" style="font-size:1.15rem"></div></div>
+    <button class="closebtn" id="closeCard">閉じる（暗号を作り直す）</button>
   </div>
 </div>
 
@@ -409,7 +410,6 @@ let lastPlain = [], lastCipher = [];
 function render() {
   const enc = state.mode === "enc";
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === state.tab));
-  document.querySelectorAll("#modeSeg button").forEach(b => b.classList.toggle("on", b.dataset.mode === state.mode));
 
   $("inLabel").innerHTML = enc ? `<span class="c-plain">平文</span>（暗号にしたい文）を入力` : `<span class="c-cipher">暗号文</span>を入力`;
   $("outLabel").innerHTML = enc ? `<span class="c-cipher">暗号文</span>` : `<span class="c-plain">平文</span>（復号した結果）`;
@@ -447,7 +447,6 @@ function render() {
 
 /* ---------- イベント ---------- */
 $("tabs").onclick = (e) => { const b = e.target.closest("button"); if (b) { state.tab = b.dataset.tab; state.pick = null; state.building = []; render(); } };
-$("modeSeg").onclick = (e) => { const b = e.target.closest("button"); if (b && b.dataset.mode !== state.mode) { state.mode = b.dataset.mode; $("input").value = ""; render(); } };
 $("input").oninput = render;
 
 $("cardBtn").onclick = () => {
@@ -456,10 +455,11 @@ $("cardBtn").onclick = () => {
   $("cvKey").textContent = keyText(lastPlain);
   $("stMethod").classList.add("hidden");
   $("stKey").classList.add("hidden");
+  $("showKey").disabled = true;
   $("cardView").classList.add("show");
 };
-$("showMethod").onclick = () => $("stMethod").classList.remove("hidden");
-$("showKey").onclick = () => { $("stMethod").classList.remove("hidden"); $("stKey").classList.remove("hidden"); };
+$("showMethod").onclick = () => { $("stMethod").classList.remove("hidden"); $("showKey").disabled = false; };
+$("showKey").onclick = () => $("stKey").classList.remove("hidden");
 $("closeCard").onclick = () => $("cardView").classList.remove("show");
 
 render();
