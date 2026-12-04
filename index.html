@@ -309,10 +309,6 @@ function renderSubKey(area, plainList, cipherList) {
         <button id="plus" aria-label="1つ増やす">＋</button></div>
       <p class="note">例：<span class="c-plain">A</span> → <span class="c-cipher">${set[k % n]}</span>、<span class="c-plain">B</span> → <span class="c-cipher">${set[(1 + k) % n]}</span>、…、<span class="c-plain">Z</span> → <span class="c-cipher">${set[(n - 1 + k) % n]}</span>（Zの次はAに戻る）</p>
       ${subTable(key, usedP)}`;
-  } else if (how === "rand") {
-    body = `<p class="note">コンピュータが対応表をでたらめに作ります。気に入らなければ何回でも作り直せます。</p>
-      <div class="row"><button class="btn keyc" id="reroll">別の鍵にする</button></div>
-      ${subTable(key, usedP)}`;
   } else {
     const letters = uniq(enc ? plainList : cipherList).map(ch => set.indexOf(ch));
     const inv = []; key.forEach((c, p) => inv[c] = p);
@@ -338,19 +334,16 @@ function renderSubKey(area, plainList, cipherList) {
     <p class="note" style="margin-top:0"><span class="c-plain">平文の文字</span>を<span class="c-cipher">別の文字</span>に置き換える<b>対応表</b>が<span class="c-key">鍵</span>です。作り方を選ぼう。</p>
     <div class="seg how" id="howSeg">
       <button data-how="shift" class="${how === "shift" ? "on" : ""}">ずらす</button>
-      <button data-how="rand" class="${how === "rand" ? "on" : ""}">おまかせ</button>
       <button data-how="free" class="${how === "free" ? "on" : ""}">自分で決める</button>
     </div>${body}`;
 
   area.querySelectorAll("#howSeg button").forEach(el => el.onclick = () => {
     state.subHow = el.dataset.how;
     if (state.subHow === "shift") state.subKey = shiftKey(n, state.shift);
-    if (state.subHow === "rand") state.subKey = shuffled(n);
     render();
   });
   const step = (d) => { state.shift = (state.shift - 1 + d + (n - 1)) % (n - 1) + 1; state.subKey = shiftKey(n, state.shift); render(); };
   if ($("minus")) { $("minus").onclick = () => step(-1); $("plus").onclick = () => step(1); }
-  if ($("reroll")) $("reroll").onclick = () => { state.subKey = shuffled(n); render(); };
   area.querySelectorAll("#maps .map").forEach(el => el.onclick = () => { state.pick = +el.dataset.i; render(); });
   area.querySelectorAll("#keys button").forEach(el => el.onclick = () => {
     const j = +el.dataset.j;
