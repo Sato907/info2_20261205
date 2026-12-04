@@ -75,12 +75,8 @@
   .block td { width: 30px; text-align: center; font-size: 1rem; padding: 1px; }
   .block .idx { font-size: .7rem; color: var(--sub); }
   .block .arrow { font-size: .7rem; color: var(--key); }
-  /* シーザー */
-  .shift { display: flex; align-items: center; gap: 10px; }
-  .shift input[type=range] { flex: 1; }
-  .brute { max-height: 260px; overflow: auto; font-family: inherit; font-size: .95rem; border: 1px solid var(--line); border-radius: 6px; margin-top: 8px; }
-  .brute div { padding: 2px 8px; border-bottom: 1px solid #eee; }
-  .brute div:nth-child(odd) { background: #fafafa; }
+  /* ずらして対応表を作る */
+  .shiftrow input[type=number] { width: 4em; font-size: 1rem; padding: 4px; }
   details { font-size: .9rem; }
   details summary { cursor: pointer; font-weight: bold; color: #1f3a5f; }
   /* 暗号カード */
@@ -108,7 +104,6 @@
     <div class="tabs" id="tabs">
       <button data-tab="sub">換字法<small>文字を置き換える</small></button>
       <button data-tab="trans">転置法<small>順番を入れ替える</small></button>
-      <button data-tab="caesar">シーザー暗号<small>換字法の一種</small></button>
     </div>
     <div class="row" style="margin-top:10px">
       <span class="label">文字の種類</span>
@@ -185,9 +180,9 @@ const SETS = {
   hira:  { name: "ひらがな", chars: [..."あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん"] },
 };
 const PAD = "＊";
-const MIN_LEN = 5, MAX_LEN = 10;
+const GOOD_LEN = "5〜6";
 const SMALL = { "ぁ":"あ","ぃ":"い","ぅ":"う","ぇ":"え","ぉ":"お","っ":"つ","ゃ":"や","ゅ":"ゆ","ょ":"よ","ゎ":"わ","ゐ":"い","ゑ":"え","ゕ":"か","ゖ":"け" };
-const METHOD_NAME = { sub: "換字法", trans: "転置法", caesar: "シーザー暗号" };
+const METHOD_NAME = { sub: "換字法", trans: "転置法" };
 
 const state = {
   tab: "sub", set: "alpha", mode: "enc",
@@ -271,19 +266,17 @@ function runTrans(list) {
   if (state.mode === "dec") while (out.length && out[out.length - 1] === PAD) out.pop();
   return out;
 }
-function caesar(list, shift) {
-  const set = chars(), n = N();
-  return list.map(ch => set[(set.indexOf(ch) + shift + n) % n]);
-}
-function runCaesar(list) { return caesar(list, state.mode === "enc" ? state.shift : -state.shift); }
+const shiftKey = (n, k) => [...Array(n).keys()].map(i => (i + k) % n);
+function shiftOf(key) { const n = key.length, k = key[0]; return k > 0 && key.every((v, i) => v === (i + k) % n) ? k : 0; }
 
 /* ---------- 鍵の説明文（暗号カード用） ---------- */
 function keyText(plainList) {
-  if (state.tab === "caesar") return `${state.shift}文字 後ろにずらす`;
   if (state.tab === "trans") return `${state.transN}文字ずつ区切り、各ブロックを ${state.transKey.join("-")} 番目の順に並べる`;
   const set = chars(), key = subKey(), seen = [];
   plainList.forEach(ch => { if (!seen.includes(ch)) seen.push(ch); });
-  return seen.map(ch => `${ch}→${set[key[set.indexOf(ch)]]}`).join("　");
+  const map = seen.map(ch => `${ch}→${set[key[set.indexOf(ch)]]}`).join("　");
+  const k = shiftOf(key);
+  return k ? `${k}文字 後ろにずらす（${map}）` : map;
 }
 
 /* ---------- 鍵の数 ---------- */
@@ -296,10 +289,8 @@ function approx(big) {
 function renderCount() {
   const n = N();
   let html = "";
-  if (state.tab === "caesar") {
-    html = `ずらす文字数は 1〜${n - 1} なので、鍵は <b>${n - 1} 通り</b>。全部試しても、すぐに解けてしまう。`;
-  } else if (state.tab === "sub") {
-    html = `${SETS[state.set].name} ${n} 文字の並べ方なので、鍵（対応表）は <b>${approx(factorial(n))}</b>。<br>ただし、よく使われる文字の出かたなどから、手がかりを探す方法もある。`;
+  if (state.tab === "sub") {
+    html = `${SETS[state.set].name} ${n} 文字の並べ方なので、鍵（対応表）は <b>${approx(factorial(n))}</b>。<br>ずらすだけの対応表なら ${n - 1} 通りしかなく、全部試せばすぐに解けてしまう。<br>ただし、よく使われる文字の出かたなどから、手がかりを探す方法もある。`;
   } else {
     const rows = [2, 3, 4, 5, 6].map(k => `${k}文字ずつ：${factorial(k)} 通り`).join("　");
     html = `ブロックの中の並べ方なので、鍵は（区切る文字数）! 通り。<br>${rows}`;
@@ -317,8 +308,9 @@ function renderKeyArea(plainList) {
     const used = new Set(plainList.map(ch => set.indexOf(ch)));
     area.innerHTML = `
       <p class="note" style="margin-top:0">上の<span class="c-plain">青い文字</span>を下の<span class="c-cipher">橙の文字</span>に置き換えます。この<b>対応表</b>が<span class="c-key">鍵</span>です。<br>
-      シーザー暗号のように「ずらす」だけでなく、対応表を自由に決められます。橙の文字を2つタップすると入れ替わります。自分たちだけの対応表を作ろう。<span style="background:#fff6d6">黄色</span>は${state.mode === "enc" ? "平文" : "復号結果"}で使っている文字です。</p>
+      「◯文字ずらす」という規則で作ることも、自由に決めることもできます。橙の文字を2つタップすると入れ替わります。自分たちだけの対応表を作ろう。<span style="background:#fff6d6">黄色</span>は${state.mode === "enc" ? "平文" : "復号結果"}で使っている文字です。</p>
       <div class="row"><button class="btn keyc" id="randSub">ランダムに鍵を作る</button></div>
+      <div class="row shiftrow" style="margin-top:8px"><input type="number" id="shiftN" min="1" max="${set.length - 1}" value="${state.shift}"><span>文字</span><button class="btn keyc" id="shiftSub">後ろにずらした表にする</button></div>
       <div class="subgrid">${set.map((ch, i) => `
         <div class="cell${used.has(i) ? " used" : ""}${state.sel === i ? " sel" : ""}" data-i="${i}">
           <div class="p">${ch}</div><div class="c">${set[key[i]]}</div></div>`).join("")}
@@ -327,6 +319,11 @@ function renderKeyArea(plainList) {
       <input class="keycode" id="keycode" value="${key.map(k => set[k]).join("")}">
       <div class="counter" id="keycodeMsg"></div>`;
     $("randSub").onclick = () => { state.subKey[state.set] = shuffled(N()); state.sel = null; render(); };
+    $("shiftSub").onclick = () => {
+      const n = N(), k = Math.round(+$("shiftN").value);
+      if (!(k >= 1 && k <= n - 1)) { $("keycodeMsg").innerHTML = `<span class="warn">1〜${n - 1} の数を入れてください。</span>`; return; }
+      state.shift = k; state.subKey[state.set] = shiftKey(n, k); state.sel = null; render();
+    };
     area.querySelectorAll(".cell").forEach(el => el.onclick = () => {
       const i = +el.dataset.i;
       if (state.sel === null) state.sel = i;
@@ -366,16 +363,6 @@ function renderKeyArea(plainList) {
     });
     $("resetOrder").onclick = () => { state.building = []; render(); };
     $("randTrans").onclick = () => { state.building = []; state.transKey = shuffled(n).map(v => v + 1); render(); };
-  } else {
-    const n = N();
-    if (state.shift > n - 1) state.shift = 3;
-    area.innerHTML = `
-      <p class="note" style="margin-top:0">シーザー暗号は、「ずらす」という単純な規則で文字を置き換える<b>換字法の一つ</b>です。
-      文字の並び（${set[0]}${set[1]}${set[2]}…）の中で、何文字後ろにずらすかが<span class="c-key">鍵</span>です。最後の「${set[n - 1]}」の次は「${set[0]}」に戻ります。</p>
-      <div class="shift"><input type="range" id="shift" min="1" max="${n - 1}" value="${state.shift}">
-      <span class="keyview">${state.shift} 文字</span></div>
-      <p class="note">例：${set[0]} → <span class="c-cipher">${set[state.shift % n]}</span>、${set[1]} → <span class="c-cipher">${set[(1 + state.shift) % n]}</span></p>`;
-    $("shift").oninput = (e) => { state.shift = +e.target.value; render(); };
   }
 }
 
@@ -412,17 +399,14 @@ function render() {
   const len = list.filter(c => c !== PAD).length;
   const cnt = $("counter");
   if (!enc) cnt.innerHTML = `${len} 文字`;
-  else if (len === 0) cnt.innerHTML = `${MIN_LEN}〜${MAX_LEN} 文字で入力しよう`;
-  else if (len < MIN_LEN) cnt.innerHTML = `<span class="warn">${len} 文字：あと ${MIN_LEN - len} 文字以上にしよう</span>`;
-  else if (len > MAX_LEN) cnt.innerHTML = `<span class="warn">${len} 文字：${MAX_LEN} 文字以内にしよう</span>`;
-  else cnt.innerHTML = `<span class="ok">${len} 文字 ✓</span>`;
+  else cnt.innerHTML = len === 0 ? `${GOOD_LEN} 文字くらいがおすすめ` : `${len} 文字（${GOOD_LEN} 文字くらいがおすすめ）`;
 
   const notes = [];
   if (converted) notes.push("濁点・半濁点・小さい文字は、清音・大きい文字に直して扱います（が→か、っ→つ）。");
   if (removed.size) notes.push(`使えない文字は除きました：${[...removed].join(" ")}（${SETS[state.set].name}だけ使えます）`);
   $("normNote").textContent = notes.join(" ");
 
-  let res = state.tab === "sub" ? runSub(list) : state.tab === "trans" ? runTrans(list) : runCaesar(list);
+  let res = state.tab === "sub" ? runSub(list) : runTrans(list);
   const out = $("output");
   out.className = "result " + (enc ? "cipher" : "plain");
   if (res === null) { out.textContent = "（鍵の順番を最後まで決めてください）"; res = []; }
@@ -436,10 +420,6 @@ function render() {
   extra.innerHTML = "";
   if (state.tab === "trans" && enc && list.length && res.length) {
     extra.innerHTML = transFigure(list, res) + (list.length % state.transN ? `<p class="note">文字数が ${state.transN} で割り切れないので、最後を「${PAD}」で埋めています。</p>` : "");
-  }
-  if (state.tab === "caesar" && !enc && list.length) {
-    extra.innerHTML = `<details style="margin-top:10px"><summary>鍵がわからないとき：全部の鍵を試す（総当たり）</summary>
-      <div class="brute">${[...Array(N() - 1).keys()].map(i => `<div>${i + 1} 文字ずらし → ${caesar(list, -(i + 1)).join("")}</div>`).join("")}</div></details>`;
   }
   $("cardBtn").style.display = enc ? "" : "none";
   $("cardBtn").disabled = !list.length || !res.length;
