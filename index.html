@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<!-- tako:run: open index.html -->
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>暗号メーカー｜情報Ⅰ 情報の暗号化</title>
+<style>
+  :root {
+    --plain: #1f63b5;   /* 平文 = 青 */
+    --cipher: #c8591a;  /* 暗号文 = 橙 */
+    --key: #2e7d4f;     /* 鍵 = 緑 */
+    --ink: #222;
+    --sub: #666;
+    --line: #d9dde3;
+    --bg: #f5f7fa;
+    --card: #fff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+    line-height: 1.6;
+  }
+  header { background: #1f3a5f; color: #fff; padding: 14px 16px; }
+  header h1 { margin: 0; font-size: 1.35rem; letter-spacing: .05em; }
+  header p { margin: 2px 0 0; font-size: .85rem; opacity: .85; }
+  main { max-width: 760px; margin: 0 auto; padding: 12px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+  h2 { font-size: 1rem; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
+  .step { background: #1f3a5f; color: #fff; border-radius: 50%; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; font-size: .8rem; flex: none; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .label { font-size: .85rem; color: var(--sub); min-width: 5.5em; }
+  .seg { display: inline-flex; border: 1px solid #1f3a5f; border-radius: 8px; overflow: hidden; }
+  .seg button { border: none; background: #fff; color: #1f3a5f; padding: 8px 14px; font-size: .95rem; cursor: pointer; font-family: inherit; }
+  .seg button + button { border-left: 1px solid #1f3a5f; }
+  .seg button.on { background: #1f3a5f; color: #fff; font-weight: bold; }
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .tabs button { border: 2px solid var(--line); background: #fff; border-radius: 8px; padding: 8px 4px; cursor: pointer; font-family: inherit; font-size: .95rem; }
+  .tabs button small { display: block; font-size: .72rem; color: var(--sub); }
+  .tabs button.on { border-color: #1f3a5f; background: #eaf0f8; font-weight: bold; }
+  textarea { width: 100%; font-size: 1.3rem; padding: 10px; border: 2px solid var(--line); border-radius: 8px; font-family: inherit; resize: vertical; min-height: 60px; letter-spacing: .1em; }
+  textarea.plain { border-color: var(--plain); }
+  textarea.cipher { border-color: var(--cipher); }
+  .counter { font-size: .85rem; margin-top: 4px; }
+  .ok { color: var(--key); }
+  .warn { color: #b3261e; }
+  .note { font-size: .82rem; color: var(--sub); margin: 6px 0 0; }
+  .result { font-size: 1.7rem; letter-spacing: .15em; font-weight: bold; word-break: break-all; padding: 10px; border-radius: 8px; background: #fafafa; border: 2px dashed var(--line); min-height: 3rem; }
+  .result.plain { color: var(--plain); border-color: var(--plain); }
+  .result.cipher { color: var(--cipher); border-color: var(--cipher); }
+  .btn { border: none; background: #1f3a5f; color: #fff; padding: 9px 14px; border-radius: 8px; font-size: .95rem; cursor: pointer; font-family: inherit; }
+  .btn.ghost { background: #fff; color: #1f3a5f; border: 1px solid #1f3a5f; }
+  .btn.keyc { background: var(--key); }
+  .btn:disabled { opacity: .4; cursor: default; }
+  .c-plain { color: var(--plain); font-weight: bold; }
+  .c-cipher { color: var(--cipher); font-weight: bold; }
+  .c-key { color: var(--key); font-weight: bold; }
+  /* 換字表 */
+  .subgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 4px; margin-top: 8px; }
+  .cell { border: 1px solid var(--line); border-radius: 6px; text-align: center; cursor: pointer; user-select: none; background: #fff; }
+  .cell .p { color: var(--plain); font-size: .95rem; border-bottom: 1px solid var(--line); }
+  .cell .c { color: var(--cipher); font-size: 1.1rem; font-weight: bold; }
+  .cell.used { background: #fff6d6; border-color: #e0b400; }
+  .cell.sel { outline: 3px solid var(--key); }
+  .keycode { width: 100%; font-family: Menlo, monospace; font-size: .95rem; padding: 6px; border: 1px solid var(--line); border-radius: 6px; }
+  /* 転置 */
+  .order { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+  .order button { width: 44px; height: 44px; font-size: 1.1rem; border-radius: 8px; border: 2px solid var(--key); background: #fff; color: var(--key); cursor: pointer; font-family: inherit; }
+  .order button:disabled { background: #e8f3ec; opacity: .5; cursor: default; }
+  .keyview { font-size: 1.3rem; color: var(--key); font-weight: bold; letter-spacing: .1em; }
+  .blocks { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+  .block { border: 1px solid var(--line); border-radius: 6px; padding: 4px; }
+  .block table { border-collapse: collapse; }
+  .block td { width: 30px; text-align: center; font-size: 1rem; padding: 1px; }
+  .block .idx { font-size: .7rem; color: var(--sub); }
+  .block .arrow { font-size: .7rem; color: var(--key); }
+  /* シーザー */
+  .shift { display: flex; align-items: center; gap: 10px; }
+  .shift input[type=range] { flex: 1; }
+  .brute { max-height: 260px; overflow: auto; font-family: inherit; font-size: .95rem; border: 1px solid var(--line); border-radius: 6px; margin-top: 8px; }
+  .brute div { padding: 2px 8px; border-bottom: 1px solid #eee; }
+  .brute div:nth-child(odd) { background: #fafafa; }
+  details { font-size: .9rem; }
+  details summary { cursor: pointer; font-weight: bold; color: #1f3a5f; }
+  /* 暗号カード */
+  #cardView { position: fixed; inset: 0; background: rgba(20, 30, 45, .9); display: none; align-items: center; justify-content: center; padding: 12px; z-index: 10; }
+  #cardView.show { display: flex; }
+  .cardbox { background: #fff; border-radius: 12px; max-width: 640px; width: 100%; padding: 18px; max-height: 95vh; overflow: auto; }
+  .cardbox h3 { margin: 0 0 10px; }
+  .stage { border: 2px solid var(--line); border-radius: 10px; padding: 10px; margin-bottom: 10px; }
+  .stage .t { font-size: .85rem; color: var(--sub); }
+  .stage .v { font-size: 1.6rem; font-weight: bold; letter-spacing: .12em; word-break: break-all; }
+  .stage.hidden .v { filter: blur(10px); user-select: none; }
+  footer { text-align: center; font-size: .78rem; color: var(--sub); padding: 8px 12px 24px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>暗号メーカー</h1>
+  <p>情報Ⅰ「情報の暗号化」　グループで暗号を作ってみよう</p>
+</header>
+
+<main>
+  <!-- 1. 設定 -->
+  <section>
+    <h2><span class="step">1</span>方式と文字の種類を選ぶ</h2>
+    <div class="tabs" id="tabs">
+      <button data-tab="sub">換字法<small>文字を置き換える</small></button>
+      <button data-tab="trans">転置法<small>順番を入れ替える</small></button>
+      <button data-tab="caesar">シーザー暗号<small>換字法の一種</small></button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <span class="label">文字の種類</span>
+      <div class="seg" id="setSeg">
+        <button data-set="alpha">アルファベット</button>
+        <button data-set="hira">ひらがな</button>
+      </div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <span class="label">やること</span>
+      <div class="seg" id="modeSeg">
+        <button data-mode="enc">暗号化する</button>
+        <button data-mode="dec">復号する</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 入力 -->
+  <section>
+    <h2><span class="step">2</span><span id="inLabel"></span></h2>
+    <textarea id="input" rows="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></textarea>
+    <div class="counter" id="counter"></div>
+    <p class="note" id="normNote"></p>
+  </section>
+
+  <!-- 3. 鍵 -->
+  <section>
+    <h2><span class="step">3</span><span class="c-key">鍵</span>を決める</h2>
+    <div id="keyArea"></div>
+  </section>
+
+  <!-- 4. 結果 -->
+  <section>
+    <h2><span class="step">4</span><span id="outLabel"></span></h2>
+    <div class="result" id="output"></div>
+    <div id="extra"></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="cardBtn">相手に渡す「暗号カード」を表示</button>
+    </div>
+  </section>
+
+  <section>
+    <details id="countBox">
+      <summary>もっと考えたい人へ：この方式の鍵は何通り？</summary>
+      <div id="countText" style="margin-top:6px"></div>
+    </details>
+  </section>
+</main>
+
+<footer>
+  このページは入力した文字をどこにも送信しません（計算はすべてこの端末の中で行います）。
+</footer>
+
+<!-- 暗号カード（段階的に見せる） -->
+<div id="cardView">
+  <div class="cardbox">
+    <h3>暗号カード</h3>
+    <p class="note" style="margin-top:0">先生の合図に合わせて、①→②→③の順に見せよう。</p>
+    <div class="stage"><div class="t">① 暗号文</div><div class="v c-cipher" id="cvCipher"></div></div>
+    <div class="stage hidden" id="stMethod"><div class="t">② 方式</div><div class="v" id="cvMethod"></div></div>
+    <div class="stage hidden" id="stKey"><div class="t">③ 鍵</div><div class="v c-key" id="cvKey" style="font-size:1.15rem"></div></div>
+    <div class="row">
+      <button class="btn ghost" id="showMethod">②方式を見せる</button>
+      <button class="btn keyc" id="showKey">③鍵を見せる</button>
+      <button class="btn" id="closeCard" style="margin-left:auto">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const SETS = {
+  alpha: { name: "アルファベット", chars: [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"] },
+  hira:  { name: "ひらがな", chars: [..."あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん"] },
+};
+const PAD = "＊";
+const MIN_LEN = 5, MAX_LEN = 10;
+const SMALL = { "ぁ":"あ","ぃ":"い","ぅ":"う","ぇ":"え","ぉ":"お","っ":"つ","ゃ":"や","ゅ":"ゆ","ょ":"よ","ゎ":"わ","ゐ":"い","ゑ":"え","ゕ":"か","ゖ":"け" };
+const METHOD_NAME = { sub: "換字法", trans: "転置法", caesar: "シーザー暗号" };
+
+const state = {
+  tab: "sub", set: "alpha", mode: "enc",
+  subKey: { alpha: null, hira: null }, sel: null,
+  transN: 4, transKey: [3, 1, 4, 2], building: [],
+  shift: 3,
+};
+
+const $ = (id) => document.getElementById(id);
+const chars = () => SETS[state.set].chars;
+const N = () => chars().length;
+
+/* ---------- 文字の整形 ---------- */
+function normalize(text) {
+  const set = chars();
+  let converted = false;
+  const removed = new Set();
+  let s = text.normalize("NFKC");
+  if (state.set === "alpha") {
+    s = s.toUpperCase();
+  } else {
+    // カタカナ→ひらがな、濁点・半濁点を外す、小さい文字を大きく
+    s = [...s].map(ch => {
+      const c = ch.charCodeAt(0);
+      return (c >= 0x30a1 && c <= 0x30f6) ? String.fromCharCode(c - 0x60) : ch;
+    }).join("");
+    const before = s;
+    s = s.normalize("NFD").replace(/[゙゚]/g, "").normalize("NFC");
+    s = [...s].map(ch => SMALL[ch] || ch).join("");
+    if (s !== before) converted = true;
+  }
+  s = s.replace(/\*/g, PAD);
+  const allowPad = state.tab === "trans" && state.mode === "dec";
+  const out = [];
+  for (const ch of s) {
+    if (set.includes(ch) || (allowPad && ch === PAD)) out.push(ch);
+    else if (!/\s/.test(ch)) removed.add(ch);
+  }
+  return { list: out, converted, removed };
+}
+
+/* ---------- 鍵の生成 ---------- */
+function shuffled(n) {
+  let p;
+  do {
+    p = [...Array(n).keys()];
+    for (let i = n - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [p[i], p[j]] = [p[j], p[i]];
+    }
+  } while (p.some((v, i) => v === i)); // 同じ文字に戻る対応は作らない
+  return p;
+}
+function subKey() {
+  if (!state.subKey[state.set]) state.subKey[state.set] = shuffled(N());
+  return state.subKey[state.set];
+}
+
+/* ---------- 暗号化・復号 ---------- */
+function runSub(list) {
+  const set = chars(), key = subKey();
+  if (state.mode === "enc") return list.map(ch => set[key[set.indexOf(ch)]]);
+  const inv = []; key.forEach((c, p) => inv[c] = p);
+  return list.map(ch => set[inv[set.indexOf(ch)]]);
+}
+function runTrans(list) {
+  const n = state.transN, key = state.transKey;
+  if (key.length !== n) return null;
+  const src = [...list];
+  if (state.mode === "enc") { while (src.length % n) src.push(PAD); }
+  const out = [];
+  for (let b = 0; b < src.length; b += n) {
+    const blk = src.slice(b, b + n);
+    if (state.mode === "enc") {
+      key.forEach(k => out.push(blk[k - 1]));
+    } else {
+      if (blk.length < n) { out.push(...blk); continue; }
+      const p = Array(n); key.forEach((k, i) => p[k - 1] = blk[i]); out.push(...p);
+    }
+  }
+  if (state.mode === "dec") while (out.length && out[out.length - 1] === PAD) out.pop();
+  return out;
+}
+function caesar(list, shift) {
+  const set = chars(), n = N();
+  return list.map(ch => set[(set.indexOf(ch) + shift + n) % n]);
+}
+function runCaesar(list) { return caesar(list, state.mode === "enc" ? state.shift : -state.shift); }
+
+/* ---------- 鍵の説明文（暗号カード用） ---------- */
+function keyText(plainList) {
+  if (state.tab === "caesar") return `${state.shift}文字 後ろにずらす`;
+  if (state.tab === "trans") return `${state.transN}文字ずつ区切り、各ブロックを ${state.transKey.join("-")} 番目の順に並べる`;
+  const set = chars(), key = subKey(), seen = [];
+  plainList.forEach(ch => { if (!seen.includes(ch)) seen.push(ch); });
+  return seen.map(ch => `${ch}→${set[key[set.indexOf(ch)]]}`).join("　");
+}
+
+/* ---------- 鍵の数 ---------- */
+function factorial(n) { let r = 1n; for (let i = 2n; i <= BigInt(n); i++) r *= i; return r; }
+function approx(big) {
+  const s = big.toString();
+  if (s.length <= 6) return Number(s).toLocaleString() + " 通り";
+  return `約 ${s[0]}.${s.slice(1, 3)} × 10<sup>${s.length - 1}</sup> 通り（${s.length}けた）`;
+}
+function renderCount() {
+  const n = N();
+  let html = "";
+  if (state.tab === "caesar") {
+    html = `ずらす文字数は 1〜${n - 1} なので、鍵は <b>${n - 1} 通り</b>。全部試しても、すぐに解けてしまう。`;
+  } else if (state.tab === "sub") {
+    html = `${SETS[state.set].name} ${n} 文字の並べ方なので、鍵（対応表）は <b>${approx(factorial(n))}</b>。<br>ただし、よく使われる文字の出かたなどから、手がかりを探す方法もある。`;
+  } else {
+    const rows = [2, 3, 4, 5, 6].map(k => `${k}文字ずつ：${factorial(k)} 通り`).join("　");
+    html = `ブロックの中の並べ方なので、鍵は（区切る文字数）! 通り。<br>${rows}`;
+  }
+  html += `<br><span class="note">参考：現在の通信で使われている AES（鍵の長さ128ビットの場合）の鍵は 2<sup>128</sup> ＝ 約 3.40 × 10<sup>38</sup> 通り。</span>`;
+  $("countText").innerHTML = html;
+}
+
+/* ---------- 鍵の操作パネル ---------- */
+function renderKeyArea(plainList) {
+  const area = $("keyArea");
+  const set = chars();
+  if (state.tab === "sub") {
+    const key = subKey();
+    const used = new Set(plainList.map(ch => set.indexOf(ch)));
+    area.innerHTML = `
+      <p class="note" style="margin-top:0">上の<span class="c-plain">青い文字</span>を下の<span class="c-cipher">橙の文字</span>に置き換えます。この<b>対応表</b>が<span class="c-key">鍵</span>です。<br>
+      シーザー暗号のように「ずらす」だけでなく、対応表を自由に決められます。橙の文字を2つタップすると入れ替わります。自分たちだけの対応表を作ろう。<span style="background:#fff6d6">黄色</span>は${state.mode === "enc" ? "平文" : "復号結果"}で使っている文字です。</p>
+      <div class="row"><button class="btn keyc" id="randSub">ランダムに鍵を作る</button></div>
+      <div class="subgrid">${set.map((ch, i) => `
+        <div class="cell${used.has(i) ? " used" : ""}${state.sel === i ? " sel" : ""}" data-i="${i}">
+          <div class="p">${ch}</div><div class="c">${set[key[i]]}</div></div>`).join("")}
+      </div>
+      <p class="note">鍵コード（対応表を1行にしたもの。復号するときにコピーして使えます）</p>
+      <input class="keycode" id="keycode" value="${key.map(k => set[k]).join("")}">
+      <div class="counter" id="keycodeMsg"></div>`;
+    $("randSub").onclick = () => { state.subKey[state.set] = shuffled(N()); state.sel = null; render(); };
+    area.querySelectorAll(".cell").forEach(el => el.onclick = () => {
+      const i = +el.dataset.i;
+      if (state.sel === null) state.sel = i;
+      else if (state.sel === i) state.sel = null;
+      else { const k = subKey(); [k[state.sel], k[i]] = [k[i], k[state.sel]]; state.sel = null; }
+      render();
+    });
+    $("keycode").onchange = (e) => {
+      const v = [...e.target.value.normalize("NFKC").toUpperCase()].filter(c => !/\s/.test(c));
+      const ok = v.length === set.length && new Set(v).size === set.length && v.every(c => set.includes(c));
+      if (ok) { state.subKey[state.set] = v.map(c => set.indexOf(c)); render(); }
+      else $("keycodeMsg").innerHTML = `<span class="warn">${set.length}種類の文字を1回ずつ使った並びにしてください（同じ文字が2回あると復号できません）。</span>`;
+    };
+  } else if (state.tab === "trans") {
+    const n = state.transN;
+    const b = state.building;
+    area.innerHTML = `
+      <p class="note" style="margin-top:0">平文を<b>${n}文字ずつ</b>区切り、区切った中で文字の順番を入れ替えます。<b>区切る文字数</b>と<b>並べる順番</b>が<span class="c-key">鍵</span>です。</p>
+      <div class="row"><span class="label">区切る文字数</span>
+        <div class="seg" id="nSeg">${[2, 3, 4, 5, 6].map(k => `<button data-n="${k}" class="${k === n ? "on" : ""}">${k}</button>`).join("")}</div></div>
+      <p class="note">暗号文の 1文字目, 2文字目, … に、平文の何番目の文字を置くかを、順番にタップしてください。</p>
+      <div class="order" id="orderBtns">${[...Array(n).keys()].map(i => `<button data-k="${i + 1}" ${b.includes(i + 1) ? "disabled" : ""}>${i + 1}</button>`).join("")}</div>
+      <div class="row">
+        <span>鍵：</span><span class="keyview">${b.length ? b.join("-") + (b.length < n ? "-…" : "") : state.transKey.join("-")}</span>
+        <button class="btn ghost" id="resetOrder">順番を決め直す</button>
+        <button class="btn keyc" id="randTrans">ランダム</button>
+      </div>
+      ${b.length && b.length < n ? `<p class="counter warn">あと ${n - b.length} 個タップしてください。</p>` : ""}`;
+    area.querySelectorAll("#nSeg button").forEach(el => el.onclick = () => {
+      state.transN = +el.dataset.n; state.building = [];
+      state.transKey = shuffled(state.transN).map(v => v + 1); render();
+    });
+    area.querySelectorAll("#orderBtns button").forEach(el => el.onclick = () => {
+      state.building.push(+el.dataset.k);
+      if (state.building.length === n) { state.transKey = [...state.building]; state.building = []; }
+      render();
+    });
+    $("resetOrder").onclick = () => { state.building = []; render(); };
+    $("randTrans").onclick = () => { state.building = []; state.transKey = shuffled(n).map(v => v + 1); render(); };
+  } else {
+    const n = N();
+    if (state.shift > n - 1) state.shift = 3;
+    area.innerHTML = `
+      <p class="note" style="margin-top:0">シーザー暗号は、「ずらす」という単純な規則で文字を置き換える<b>換字法の一つ</b>です。
+      文字の並び（${set[0]}${set[1]}${set[2]}…）の中で、何文字後ろにずらすかが<span class="c-key">鍵</span>です。最後の「${set[n - 1]}」の次は「${set[0]}」に戻ります。</p>
+      <div class="shift"><input type="range" id="shift" min="1" max="${n - 1}" value="${state.shift}">
+      <span class="keyview">${state.shift} 文字</span></div>
+      <p class="note">例：${set[0]} → <span class="c-cipher">${set[state.shift % n]}</span>、${set[1]} → <span class="c-cipher">${set[(1 + state.shift) % n]}</span></p>`;
+    $("shift").oninput = (e) => { state.shift = +e.target.value; render(); };
+  }
+}
+
+/* ---------- 転置法の図 ---------- */
+function transFigure(plain, cipher) {
+  const n = state.transN, key = state.transKey, out = [];
+  const P = [...plain]; while (P.length % n) P.push(PAD);
+  for (let b = 0; b < P.length; b += n) {
+    const blk = P.slice(b, b + n), cb = cipher.slice(b, b + n);
+    out.push(`<div class="block"><table>
+      <tr>${blk.map((_, i) => `<td class="idx">${i + 1}</td>`).join("")}</tr>
+      <tr>${blk.map(c => `<td class="c-plain">${c}</td>`).join("")}</tr>
+      <tr>${key.map(k => `<td class="arrow">↓${k}</td>`).join("")}</tr>
+      <tr>${cb.map(c => `<td class="c-cipher">${c ?? ""}</td>`).join("")}</tr></table></div>`);
+  }
+  return `<p class="note">ブロックごとの並べ替え（上：<span class="c-plain">平文</span>、下：<span class="c-cipher">暗号文</span>、↓の数字＝平文の何番目か）</p><div class="blocks">${out.join("")}</div>`;
+}
+
+/* ---------- 全体の描画 ---------- */
+let lastPlain = [], lastCipher = [];
+function render() {
+  const enc = state.mode === "enc";
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === state.tab));
+  document.querySelectorAll("#setSeg button").forEach(b => b.classList.toggle("on", b.dataset.set === state.set));
+  document.querySelectorAll("#modeSeg button").forEach(b => b.classList.toggle("on", b.dataset.mode === state.mode));
+
+  $("inLabel").innerHTML = enc ? `<span class="c-plain">平文</span>（暗号にしたい文）を入力` : `<span class="c-cipher">暗号文</span>を入力`;
+  $("outLabel").innerHTML = enc ? `<span class="c-cipher">暗号文</span>` : `<span class="c-plain">平文</span>（復号した結果）`;
+  const ta = $("input");
+  ta.className = enc ? "plain" : "cipher";
+  ta.placeholder = state.set === "alpha" ? (enc ? "例：SUSHI" : "例：VXVKL") : (enc ? "例：あしたはれ" : "暗号文を入力");
+
+  const { list, converted, removed } = normalize(ta.value);
+  const len = list.filter(c => c !== PAD).length;
+  const cnt = $("counter");
+  if (!enc) cnt.innerHTML = `${len} 文字`;
+  else if (len === 0) cnt.innerHTML = `${MIN_LEN}〜${MAX_LEN} 文字で入力しよう`;
+  else if (len < MIN_LEN) cnt.innerHTML = `<span class="warn">${len} 文字：あと ${MIN_LEN - len} 文字以上にしよう</span>`;
+  else if (len > MAX_LEN) cnt.innerHTML = `<span class="warn">${len} 文字：${MAX_LEN} 文字以内にしよう</span>`;
+  else cnt.innerHTML = `<span class="ok">${len} 文字 ✓</span>`;
+
+  const notes = [];
+  if (converted) notes.push("濁点・半濁点・小さい文字は、清音・大きい文字に直して扱います（が→か、っ→つ）。");
+  if (removed.size) notes.push(`使えない文字は除きました：${[...removed].join(" ")}（${SETS[state.set].name}だけ使えます）`);
+  $("normNote").textContent = notes.join(" ");
+
+  let res = state.tab === "sub" ? runSub(list) : state.tab === "trans" ? runTrans(list) : runCaesar(list);
+  const out = $("output");
+  out.className = "result " + (enc ? "cipher" : "plain");
+  if (res === null) { out.textContent = "（鍵の順番を最後まで決めてください）"; res = []; }
+  else out.textContent = res.join("");
+
+  lastPlain = enc ? list : res;
+  lastCipher = enc ? res : list;
+  renderKeyArea(lastPlain);
+
+  const extra = $("extra");
+  extra.innerHTML = "";
+  if (state.tab === "trans" && enc && list.length && res.length) {
+    extra.innerHTML = transFigure(list, res) + (list.length % state.transN ? `<p class="note">文字数が ${state.transN} で割り切れないので、最後を「${PAD}」で埋めています。</p>` : "");
+  }
+  if (state.tab === "caesar" && !enc && list.length) {
+    extra.innerHTML = `<details style="margin-top:10px"><summary>鍵がわからないとき：全部の鍵を試す（総当たり）</summary>
+      <div class="brute">${[...Array(N() - 1).keys()].map(i => `<div>${i + 1} 文字ずらし → ${caesar(list, -(i + 1)).join("")}</div>`).join("")}</div></details>`;
+  }
+  $("cardBtn").style.display = enc ? "" : "none";
+  $("cardBtn").disabled = !list.length || !res.length;
+  renderCount();
+}
+
+/* ---------- イベント ---------- */
+$("tabs").onclick = (e) => { const b = e.target.closest("button"); if (b) { state.tab = b.dataset.tab; state.sel = null; state.building = []; render(); } };
+$("setSeg").onclick = (e) => { const b = e.target.closest("button"); if (b && b.dataset.set !== state.set) { state.set = b.dataset.set; state.sel = null; $("input").value = ""; render(); } };
+$("modeSeg").onclick = (e) => { const b = e.target.closest("button"); if (b && b.dataset.mode !== state.mode) { state.mode = b.dataset.mode; $("input").value = ""; render(); } };
+$("input").oninput = render;
+
+$("cardBtn").onclick = () => {
+  $("cvCipher").textContent = lastCipher.join("");
+  $("cvMethod").textContent = METHOD_NAME[state.tab];
+  $("cvKey").textContent = keyText(lastPlain);
+  $("stMethod").classList.add("hidden");
+  $("stKey").classList.add("hidden");
+  $("cardView").classList.add("show");
+};
+$("showMethod").onclick = () => $("stMethod").classList.remove("hidden");
+$("showKey").onclick = () => { $("stMethod").classList.remove("hidden"); $("stKey").classList.remove("hidden"); };
+$("closeCard").onclick = () => $("cardView").classList.remove("show");
+
+render();
+</script>
+</body>
+</html>
