@@ -35,7 +35,7 @@
   .seg button { border: none; background: #fff; color: #1f3a5f; padding: 8px 14px; font-size: .95rem; cursor: pointer; font-family: inherit; }
   .seg button + button { border-left: 1px solid #1f3a5f; }
   .seg button.on { background: #1f3a5f; color: #fff; font-weight: bold; }
-  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
   .tabs button { border: 2px solid var(--line); background: #fff; border-radius: 8px; padding: 8px 4px; cursor: pointer; font-family: inherit; font-size: .95rem; }
   .tabs button small { display: block; font-size: .72rem; color: var(--sub); }
   .tabs button.on { border-color: #1f3a5f; background: #eaf0f8; font-weight: bold; }
@@ -58,16 +58,19 @@
   .c-key { color: var(--key); font-weight: bold; }
   /* 換字表 */
   .subgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 4px; margin-top: 8px; }
-  .cell { border: 1px solid var(--line); border-radius: 6px; text-align: center; cursor: pointer; user-select: none; background: #fff; }
+  .cell { border: 1px solid var(--line); border-radius: 6px; text-align: center; user-select: none; background: #fff; }
   .cell .p { color: var(--plain); font-size: .95rem; border-bottom: 1px solid var(--line); }
   .cell .c { color: var(--cipher); font-size: 1.1rem; font-weight: bold; }
   .cell.used { background: #fff6d6; border-color: #e0b400; }
-  .cell.sel { outline: 3px solid var(--key); }
-  .keycode { width: 100%; font-family: Menlo, monospace; font-size: .95rem; padding: 6px; border: 1px solid var(--line); border-radius: 6px; }
   /* 転置 */
   .order { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
-  .order button { width: 44px; height: 44px; font-size: 1.1rem; border-radius: 8px; border: 2px solid var(--key); background: #fff; color: var(--key); cursor: pointer; font-family: inherit; }
-  .order button:disabled { background: #e8f3ec; opacity: .5; cursor: default; }
+  .order button { min-width: 54px; height: 58px; font-size: 1.4rem; font-weight: bold; border-radius: 8px; border: 2px solid var(--plain); background: #fff; color: var(--plain); cursor: pointer; font-family: inherit; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+  .order button small { font-size: .62rem; color: var(--sub); font-weight: normal; }
+  .order button:disabled { opacity: .25; cursor: default; }
+  .slots { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; align-items: center; }
+  .slot { min-width: 54px; height: 58px; border: 2px solid var(--cipher); border-radius: 8px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; font-size: 1.4rem; font-weight: bold; color: var(--cipher); line-height: 1.1; }
+  .slot small { font-size: .62rem; color: var(--key); font-weight: normal; }
+  .slot.empty { border-style: dashed; color: #bbb; }
   .keyview { font-size: 1.3rem; color: var(--key); font-weight: bold; letter-spacing: .1em; }
   .blocks { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
   .block { border: 1px solid var(--line); border-radius: 6px; padding: 4px; }
@@ -75,8 +78,18 @@
   .block td { width: 30px; text-align: center; font-size: 1rem; padding: 1px; }
   .block .idx { font-size: .7rem; color: var(--sub); }
   .block .arrow { font-size: .7rem; color: var(--key); }
-  /* ずらして対応表を作る */
-  .shiftrow input[type=number] { width: 4em; font-size: 1rem; padding: 4px; }
+  /* 換字法の鍵づくり */
+  .how { margin-bottom: 8px; }
+  .stepper { display: flex; align-items: center; gap: 14px; margin: 8px 0; }
+  .stepper button { width: 52px; height: 52px; font-size: 1.6rem; border-radius: 50%; border: 2px solid var(--key); background: #fff; color: var(--key); cursor: pointer; font-family: inherit; }
+  .maps { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .map { border: 2px solid var(--line); border-radius: 10px; background: #fff; padding: 6px 14px; font-size: 1.5rem; font-weight: bold; cursor: pointer; font-family: inherit; }
+  .map.on { border-color: var(--key); background: #e8f3ec; box-shadow: 0 0 0 2px var(--key); }
+  .picker { margin-top: 8px; padding: 10px; border: 2px solid var(--key); border-radius: 10px; background: #f4faf6; }
+  .picker .keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 5px; margin-top: 6px; }
+  .picker .keys button { height: 44px; font-size: 1.2rem; font-weight: bold; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; font-family: inherit; }
+  .picker .keys button.on { background: var(--key); color: #fff; border-color: var(--key); }
+  .picker .keys button.taken { background: #eceff3; color: #9aa3ad; }
   details { font-size: .9rem; }
   details summary { cursor: pointer; font-weight: bold; color: #1f3a5f; }
   /* 暗号カード */
@@ -100,19 +113,12 @@
 <main>
   <!-- 1. 設定 -->
   <section>
-    <h2><span class="step">1</span>方式と文字の種類を選ぶ</h2>
+    <h2><span class="step">1</span>方式を選ぶ</h2>
     <div class="tabs" id="tabs">
       <button data-tab="sub">換字法<small>文字を置き換える</small></button>
       <button data-tab="trans">転置法<small>順番を入れ替える</small></button>
     </div>
     <div class="row" style="margin-top:10px">
-      <span class="label">文字の種類</span>
-      <div class="seg" id="setSeg">
-        <button data-set="alpha">アルファベット</button>
-        <button data-set="hira">ひらがな</button>
-      </div>
-    </div>
-    <div class="row" style="margin-top:8px">
       <span class="label">やること</span>
       <div class="seg" id="modeSeg">
         <button data-mode="enc">暗号化する</button>
@@ -175,53 +181,33 @@
 
 <script>
 "use strict";
-const SETS = {
-  alpha: { name: "アルファベット", chars: [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"] },
-  hira:  { name: "ひらがな", chars: [..."あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん"] },
-};
+const SETS = { alpha: { name: "アルファベット", chars: [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"] } };
 const PAD = "＊";
 const GOOD_LEN = "5〜6";
-const SMALL = { "ぁ":"あ","ぃ":"い","ぅ":"う","ぇ":"え","ぉ":"お","っ":"つ","ゃ":"や","ゅ":"ゆ","ょ":"よ","ゎ":"わ","ゐ":"い","ゑ":"え","ゕ":"か","ゖ":"け" };
 const METHOD_NAME = { sub: "換字法", trans: "転置法" };
 
 const state = {
   tab: "sub", set: "alpha", mode: "enc",
-  subKey: { alpha: null, hira: null }, sel: null,
+  subKey: null, subHow: "shift", shift: 3, pick: null,
   transN: 4, transKey: [3, 1, 4, 2], building: [],
-  shift: 3,
 };
 
 const $ = (id) => document.getElementById(id);
 const chars = () => SETS[state.set].chars;
 const N = () => chars().length;
+const uniq = (list) => [...new Set(list)];
 
-/* ---------- 文字の整形 ---------- */
+/* ---------- 文字の整形（アルファベットだけ） ---------- */
 function normalize(text) {
-  const set = chars();
-  let converted = false;
-  const removed = new Set();
-  let s = text.normalize("NFKC");
-  if (state.set === "alpha") {
-    s = s.toUpperCase();
-  } else {
-    // カタカナ→ひらがな、濁点・半濁点を外す、小さい文字を大きく
-    s = [...s].map(ch => {
-      const c = ch.charCodeAt(0);
-      return (c >= 0x30a1 && c <= 0x30f6) ? String.fromCharCode(c - 0x60) : ch;
-    }).join("");
-    const before = s;
-    s = s.normalize("NFD").replace(/[゙゚]/g, "").normalize("NFC");
-    s = [...s].map(ch => SMALL[ch] || ch).join("");
-    if (s !== before) converted = true;
-  }
-  s = s.replace(/\*/g, PAD);
+  const set = chars(), removed = new Set();
+  const s = text.normalize("NFKC").toUpperCase().replace(/\*/g, PAD);
   const allowPad = state.tab === "trans" && state.mode === "dec";
   const out = [];
   for (const ch of s) {
     if (set.includes(ch) || (allowPad && ch === PAD)) out.push(ch);
     else if (!/\s/.test(ch)) removed.add(ch);
   }
-  return { list: out, converted, removed };
+  return { list: out, removed };
 }
 
 /* ---------- 鍵の生成 ---------- */
@@ -236,9 +222,16 @@ function shuffled(n) {
   } while (p.some((v, i) => v === i)); // 同じ文字に戻る対応は作らない
   return p;
 }
+const shiftKey = (n, k) => [...Array(n).keys()].map(i => (i + k) % n);
+function shiftOf(key) { const n = key.length, k = key[0]; return k > 0 && key.every((v, i) => v === (i + k) % n) ? k : 0; }
 function subKey() {
-  if (!state.subKey[state.set]) state.subKey[state.set] = shuffled(N());
-  return state.subKey[state.set];
+  if (!state.subKey) state.subKey = shiftKey(N(), state.shift);
+  return state.subKey;
+}
+// 平文の文字 p を暗号文字 c に対応させる。c を使っていた文字とは入れ替えて、対応が重ならないようにする
+function assign(p, c) {
+  const key = subKey(), q = key.indexOf(c);
+  [key[p], key[q]] = [c, key[p]];
 }
 
 /* ---------- 暗号化・復号 ---------- */
@@ -266,8 +259,6 @@ function runTrans(list) {
   if (state.mode === "dec") while (out.length && out[out.length - 1] === PAD) out.pop();
   return out;
 }
-const shiftKey = (n, k) => [...Array(n).keys()].map(i => (i + k) % n);
-function shiftOf(key) { const n = key.length, k = key[0]; return k > 0 && key.every((v, i) => v === (i + k) % n) ? k : 0; }
 
 /* ---------- 鍵の説明文（暗号カード用） ---------- */
 function keyText(plainList) {
@@ -300,70 +291,109 @@ function renderCount() {
 }
 
 /* ---------- 鍵の操作パネル ---------- */
-function renderKeyArea(plainList) {
-  const area = $("keyArea");
+function subTable(key, usedP) {
   const set = chars();
-  if (state.tab === "sub") {
-    const key = subKey();
-    const used = new Set(plainList.map(ch => set.indexOf(ch)));
-    area.innerHTML = `
-      <p class="note" style="margin-top:0">上の<span class="c-plain">青い文字</span>を下の<span class="c-cipher">橙の文字</span>に置き換えます。この<b>対応表</b>が<span class="c-key">鍵</span>です。<br>
-      「◯文字ずらす」という規則で作ることも、自由に決めることもできます。橙の文字を2つタップすると入れ替わります。自分たちだけの対応表を作ろう。<span style="background:#fff6d6">黄色</span>は${state.mode === "enc" ? "平文" : "復号結果"}で使っている文字です。</p>
-      <div class="row"><button class="btn keyc" id="randSub">ランダムに鍵を作る</button></div>
-      <div class="row shiftrow" style="margin-top:8px"><input type="number" id="shiftN" min="1" max="${set.length - 1}" value="${state.shift}"><span>文字</span><button class="btn keyc" id="shiftSub">後ろにずらした表にする</button></div>
-      <div class="subgrid">${set.map((ch, i) => `
-        <div class="cell${used.has(i) ? " used" : ""}${state.sel === i ? " sel" : ""}" data-i="${i}">
-          <div class="p">${ch}</div><div class="c">${set[key[i]]}</div></div>`).join("")}
-      </div>
-      <p class="note">鍵コード（対応表を1行にしたもの。復号するときにコピーして使えます）</p>
-      <input class="keycode" id="keycode" value="${key.map(k => set[k]).join("")}">
-      <div class="counter" id="keycodeMsg"></div>`;
-    $("randSub").onclick = () => { state.subKey[state.set] = shuffled(N()); state.sel = null; render(); };
-    $("shiftSub").onclick = () => {
-      const n = N(), k = Math.round(+$("shiftN").value);
-      if (!(k >= 1 && k <= n - 1)) { $("keycodeMsg").innerHTML = `<span class="warn">1〜${n - 1} の数を入れてください。</span>`; return; }
-      state.shift = k; state.subKey[state.set] = shiftKey(n, k); state.sel = null; render();
-    };
-    area.querySelectorAll(".cell").forEach(el => el.onclick = () => {
-      const i = +el.dataset.i;
-      if (state.sel === null) state.sel = i;
-      else if (state.sel === i) state.sel = null;
-      else { const k = subKey(); [k[state.sel], k[i]] = [k[i], k[state.sel]]; state.sel = null; }
-      render();
-    });
-    $("keycode").onchange = (e) => {
-      const v = [...e.target.value.normalize("NFKC").toUpperCase()].filter(c => !/\s/.test(c));
-      const ok = v.length === set.length && new Set(v).size === set.length && v.every(c => set.includes(c));
-      if (ok) { state.subKey[state.set] = v.map(c => set.indexOf(c)); render(); }
-      else $("keycodeMsg").innerHTML = `<span class="warn">${set.length}種類の文字を1回ずつ使った並びにしてください（同じ文字が2回あると復号できません）。</span>`;
-    };
-  } else if (state.tab === "trans") {
-    const n = state.transN;
-    const b = state.building;
-    area.innerHTML = `
-      <p class="note" style="margin-top:0">平文を<b>${n}文字ずつ</b>区切り、区切った中で文字の順番を入れ替えます。<b>区切る文字数</b>と<b>並べる順番</b>が<span class="c-key">鍵</span>です。</p>
-      <div class="row"><span class="label">区切る文字数</span>
-        <div class="seg" id="nSeg">${[2, 3, 4, 5, 6].map(k => `<button data-n="${k}" class="${k === n ? "on" : ""}">${k}</button>`).join("")}</div></div>
-      <p class="note">暗号文の 1文字目, 2文字目, … に、平文の何番目の文字を置くかを、順番にタップしてください。</p>
-      <div class="order" id="orderBtns">${[...Array(n).keys()].map(i => `<button data-k="${i + 1}" ${b.includes(i + 1) ? "disabled" : ""}>${i + 1}</button>`).join("")}</div>
-      <div class="row">
-        <span>鍵：</span><span class="keyview">${b.length ? b.join("-") + (b.length < n ? "-…" : "") : state.transKey.join("-")}</span>
-        <button class="btn ghost" id="resetOrder">順番を決め直す</button>
-        <button class="btn keyc" id="randTrans">ランダム</button>
-      </div>
-      ${b.length && b.length < n ? `<p class="counter warn">あと ${n - b.length} 個タップしてください。</p>` : ""}`;
-    area.querySelectorAll("#nSeg button").forEach(el => el.onclick = () => {
-      state.transN = +el.dataset.n; state.building = [];
-      state.transKey = shuffled(state.transN).map(v => v + 1); render();
-    });
-    area.querySelectorAll("#orderBtns button").forEach(el => el.onclick = () => {
-      state.building.push(+el.dataset.k);
-      if (state.building.length === n) { state.transKey = [...state.building]; state.building = []; }
-      render();
-    });
-    $("resetOrder").onclick = () => { state.building = []; render(); };
-    $("randTrans").onclick = () => { state.building = []; state.transKey = shuffled(n).map(v => v + 1); render(); };
+  return `<div class="subgrid">${set.map((ch, i) => `
+    <div class="cell${usedP.has(i) ? " used" : ""}"><div class="p">${ch}</div><div class="c">${set[key[i]]}</div></div>`).join("")}</div>`;
+}
+function renderSubKey(area, plainList, cipherList) {
+  const set = chars(), n = N(), enc = state.mode === "enc", key = subKey();
+  const usedP = new Set(plainList.map(ch => set.indexOf(ch)));
+  const how = state.subHow;
+  let body = "";
+  if (how === "shift") {
+    const k = shiftOf(key) || state.shift;
+    body = `<p class="note">アルファベットを<b>何文字後ろにずらすか</b>が<span class="c-key">鍵</span>です。${enc ? "" : "暗号カードの鍵と同じ数にしよう。"}</p>
+      <div class="stepper"><button id="minus" aria-label="1つ減らす">−</button>
+        <span class="keyview">${k} 文字ずらす</span>
+        <button id="plus" aria-label="1つ増やす">＋</button></div>
+      <p class="note">例：<span class="c-plain">A</span> → <span class="c-cipher">${set[k % n]}</span>、<span class="c-plain">B</span> → <span class="c-cipher">${set[(1 + k) % n]}</span>、…、<span class="c-plain">Z</span> → <span class="c-cipher">${set[(n - 1 + k) % n]}</span>（Zの次はAに戻る）</p>
+      ${subTable(key, usedP)}`;
+  } else if (how === "rand") {
+    body = `<p class="note">コンピュータが対応表をでたらめに作ります。気に入らなければ何回でも作り直せます。</p>
+      <div class="row"><button class="btn keyc" id="reroll">別の鍵にする</button></div>
+      ${subTable(key, usedP)}`;
+  } else {
+    const letters = uniq(enc ? plainList : cipherList).map(ch => set.indexOf(ch));
+    const inv = []; key.forEach((c, p) => inv[c] = p);
+    if (!letters.includes(state.pick)) state.pick = letters.length ? letters[0] : null;
+    const cards = letters.map(i => enc
+      ? `<button class="map${state.pick === i ? " on" : ""}" data-i="${i}"><span class="c-plain">${set[i]}</span> → <span class="c-cipher">${set[key[i]]}</span></button>`
+      : `<button class="map${state.pick === i ? " on" : ""}" data-i="${i}"><span class="c-cipher">${set[i]}</span> → <span class="c-plain">${set[inv[i]]}</span></button>`).join("");
+    let picker = "";
+    if (state.pick !== null) {
+      const cur = enc ? key[state.pick] : inv[state.pick];
+      const others = new Set(letters.filter(i => i !== state.pick).map(i => enc ? key[i] : inv[i]));
+      picker = `<div class="picker">
+        <b>「${set[state.pick]}」を${enc ? "何に置き換える" : "何に戻す"}？</b>　<span class="note">灰色は、ほかの文字ですでに使っている文字（選ぶと入れ替わります）</span>
+        <div class="keys" id="keys">${set.map((ch, j) => `<button data-j="${j}" class="${j === cur ? "on" : ""}${others.has(j) && j !== cur ? " taken" : ""}">${ch}</button>`).join("")}</div></div>`;
+    }
+    body = letters.length
+      ? `<p class="note">${enc ? "平文" : "暗号文"}で使っている文字のカードをタップして、${enc ? "置き換える文字" : "戻す文字"}を選ぼう。</p>
+         <div class="maps" id="maps">${cards}</div>${picker}
+         <details style="margin-top:10px"><summary>対応表をぜんぶ見る</summary>${subTable(key, usedP)}</details>`
+      : `<p class="note warn">先に ② で${enc ? "平文" : "暗号文"}を入力しよう。使っている文字だけを決められます。</p>`;
   }
+  area.innerHTML = `
+    <p class="note" style="margin-top:0"><span class="c-plain">平文の文字</span>を<span class="c-cipher">別の文字</span>に置き換える<b>対応表</b>が<span class="c-key">鍵</span>です。作り方を選ぼう。</p>
+    <div class="seg how" id="howSeg">
+      <button data-how="shift" class="${how === "shift" ? "on" : ""}">ずらす</button>
+      <button data-how="rand" class="${how === "rand" ? "on" : ""}">おまかせ</button>
+      <button data-how="free" class="${how === "free" ? "on" : ""}">自分で決める</button>
+    </div>${body}`;
+
+  area.querySelectorAll("#howSeg button").forEach(el => el.onclick = () => {
+    state.subHow = el.dataset.how;
+    if (state.subHow === "shift") state.subKey = shiftKey(n, state.shift);
+    if (state.subHow === "rand") state.subKey = shuffled(n);
+    render();
+  });
+  const step = (d) => { state.shift = (state.shift - 1 + d + (n - 1)) % (n - 1) + 1; state.subKey = shiftKey(n, state.shift); render(); };
+  if ($("minus")) { $("minus").onclick = () => step(-1); $("plus").onclick = () => step(1); }
+  if ($("reroll")) $("reroll").onclick = () => { state.subKey = shuffled(n); render(); };
+  area.querySelectorAll("#maps .map").forEach(el => el.onclick = () => { state.pick = +el.dataset.i; render(); });
+  area.querySelectorAll("#keys button").forEach(el => el.onclick = () => {
+    const j = +el.dataset.j;
+    if (enc) assign(state.pick, j); else assign(j, state.pick);
+    render();
+  });
+}
+function renderTransKey(area, plainList) {
+  const n = state.transN, b = state.building, enc = state.mode === "enc";
+  const blk = enc ? plainList.slice(0, n) : [];
+  const name = (k) => blk[k - 1] ? `${blk[k - 1]}<small>${k}番目</small>` : `${k}<small>番目</small>`;
+  const shown = b.length ? b : state.transKey;
+  area.innerHTML = `
+    <p class="note" style="margin-top:0">平文を<b>${n}文字ずつ</b>区切り、区切った中で文字の順番を入れ替えます。<b>区切る文字数</b>と<b>並べる順番</b>が<span class="c-key">鍵</span>です。</p>
+    <div class="row"><span class="label">区切る文字数</span>
+      <div class="seg" id="nSeg">${[2, 3, 4, 5, 6].map(k => `<button data-n="${k}" class="${k === n ? "on" : ""}">${k}</button>`).join("")}</div></div>
+    <p class="note">${enc ? (blk.length ? "最初のブロックの文字を、暗号文で<b>並べたい順にタップ</b>しよう。" : "平文を入力すると、文字を見ながら並べられます。今は番号を、並べたい順にタップしよう。")
+                         : "暗号カードの鍵の数字を、<b>左から順にタップ</b>しよう。"}</p>
+    <div class="order" id="orderBtns">${[...Array(n).keys()].map(i => `<button data-k="${i + 1}" ${b.includes(i + 1) ? "disabled" : ""}>${name(i + 1)}</button>`).join("")}</div>
+    <p class="note" style="margin-bottom:0">${b.length && b.length < n ? `並べた順（あと ${n - b.length} 個）` : "今の並べ方"}</p>
+    <div class="slots">${[...Array(n).keys()].map(i => shown[i] && (!b.length || i < b.length)
+        ? `<div class="slot">${blk[shown[i] - 1] || shown[i]}<small>${shown[i]}番目</small></div>`
+        : `<div class="slot empty">？</div>`).join("")}</div>
+    <div class="row">
+      <span>鍵：</span><span class="keyview">${b.length ? b.join("-") + (b.length < n ? "-…" : "") : state.transKey.join("-")}</span>
+      <button class="btn ghost" id="resetOrder">やり直す</button>
+      <button class="btn keyc" id="randTrans">おまかせ</button>
+    </div>`;
+  area.querySelectorAll("#nSeg button").forEach(el => el.onclick = () => {
+    state.transN = +el.dataset.n; state.building = [];
+    state.transKey = shuffled(state.transN).map(v => v + 1); render();
+  });
+  area.querySelectorAll("#orderBtns button").forEach(el => el.onclick = () => {
+    state.building.push(+el.dataset.k);
+    if (state.building.length === n) { state.transKey = [...state.building]; state.building = []; }
+    render();
+  });
+  $("resetOrder").onclick = () => { state.building = []; render(); };
+  $("randTrans").onclick = () => { state.building = []; state.transKey = shuffled(n).map(v => v + 1); render(); };
+}
+function renderKeyArea(plainList, cipherList) {
+  if (state.tab === "sub") renderSubKey($("keyArea"), plainList, cipherList);
+  else renderTransKey($("keyArea"), plainList);
 }
 
 /* ---------- 転置法の図 ---------- */
@@ -386,35 +416,31 @@ let lastPlain = [], lastCipher = [];
 function render() {
   const enc = state.mode === "enc";
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === state.tab));
-  document.querySelectorAll("#setSeg button").forEach(b => b.classList.toggle("on", b.dataset.set === state.set));
   document.querySelectorAll("#modeSeg button").forEach(b => b.classList.toggle("on", b.dataset.mode === state.mode));
 
   $("inLabel").innerHTML = enc ? `<span class="c-plain">平文</span>（暗号にしたい文）を入力` : `<span class="c-cipher">暗号文</span>を入力`;
   $("outLabel").innerHTML = enc ? `<span class="c-cipher">暗号文</span>` : `<span class="c-plain">平文</span>（復号した結果）`;
   const ta = $("input");
   ta.className = enc ? "plain" : "cipher";
-  ta.placeholder = state.set === "alpha" ? (enc ? "例：SUSHI" : "例：VXVKL") : (enc ? "例：あしたはれ" : "暗号文を入力");
+  ta.placeholder = enc ? "例：TOKYO" : "例：WRNBR";
 
-  const { list, converted, removed } = normalize(ta.value);
+  const { list, removed } = normalize(ta.value);
   const len = list.filter(c => c !== PAD).length;
   const cnt = $("counter");
   if (!enc) cnt.innerHTML = `${len} 文字`;
   else cnt.innerHTML = len === 0 ? `${GOOD_LEN} 文字くらいがおすすめ` : `${len} 文字（${GOOD_LEN} 文字くらいがおすすめ）`;
 
-  const notes = [];
-  if (converted) notes.push("濁点・半濁点・小さい文字は、清音・大きい文字に直して扱います（が→か、っ→つ）。");
-  if (removed.size) notes.push(`使えない文字は除きました：${[...removed].join(" ")}（${SETS[state.set].name}だけ使えます）`);
-  $("normNote").textContent = notes.join(" ");
+  $("normNote").textContent = removed.size ? `使えない文字は除きました：${[...removed].join(" ")}（アルファベットだけ使えます）` : "";
 
-  let res = state.tab === "sub" ? runSub(list) : runTrans(list);
+  let res = state.tab === "sub" ? runSub(list) : state.building.length ? null : runTrans(list);
   const out = $("output");
   out.className = "result " + (enc ? "cipher" : "plain");
-  if (res === null) { out.textContent = "（鍵の順番を最後まで決めてください）"; res = []; }
+  if (res === null) { out.textContent = "（並べる順番を最後まで決めると表示されます）"; res = []; }
   else out.textContent = res.join("");
 
   lastPlain = enc ? list : res;
   lastCipher = enc ? res : list;
-  renderKeyArea(lastPlain);
+  renderKeyArea(lastPlain, lastCipher);
 
   const extra = $("extra");
   extra.innerHTML = "";
@@ -427,8 +453,7 @@ function render() {
 }
 
 /* ---------- イベント ---------- */
-$("tabs").onclick = (e) => { const b = e.target.closest("button"); if (b) { state.tab = b.dataset.tab; state.sel = null; state.building = []; render(); } };
-$("setSeg").onclick = (e) => { const b = e.target.closest("button"); if (b && b.dataset.set !== state.set) { state.set = b.dataset.set; state.sel = null; $("input").value = ""; render(); } };
+$("tabs").onclick = (e) => { const b = e.target.closest("button"); if (b) { state.tab = b.dataset.tab; state.pick = null; state.building = []; render(); } };
 $("modeSeg").onclick = (e) => { const b = e.target.closest("button"); if (b && b.dataset.mode !== state.mode) { state.mode = b.dataset.mode; $("input").value = ""; render(); } };
 $("input").oninput = render;
 
